@@ -90,7 +90,7 @@ CATI=['Nómina','Actividad profesional','Transferencias recibidas','Rendimientos
 const RULES={mercadona:'Alimentación y supermercado',lidl:'Alimentación y supermercado',repsol:'Transporte y combustible',cabify:'Transporte y combustible',zara:'Ropa y complementos',amazon:'Compras personales',bar:'Restaurantes y ocio',glovo:'Restaurantes y ocio',farmacia:'Salud','basic fit':'Gimnasio y deporte',netflix:'Suscripciones',spotify:'Suscripciones',alquiler:'Vivienda y alquiler',mapfre:'Vivienda y alquiler',nomina:'Nómina',factura:'Actividad profesional',myinvestor:'Inversión',andbank:'Inversión'};
 let learned=ld('cf_rules',{}),manualInt=ld('cf_int',[]),budgets=ld('cf_bud',{'Restaurantes y ocio':200,'Alimentación y supermercado':250,'Transporte y combustible':100,'Compras personales':150});
 const A=P.accounts(),AM=Object.fromEntries(A.map(a=>[a.id,a]));let TX=[],kinds=ld('cf_kind',{});
-const isSav=id=>kinds[id]?kinds[id]==='ahorro':/trade republic/i.test(AM[id].bank);
+const kindOf=id=>kinds[id]||(/trade republic/i.test(AM[id].bank)?'ahorro':/santander/i.test(AM[id].bank)?'empresa':'diario'),isSav=id=>kindOf(id)==='ahorro',isBiz=id=>kindOf(id)==='empresa';
 const eur=n=>n.toLocaleString('es-ES',{style:'currency',currency:'EUR'}),ym=d=>d.slice(0,7);
 function process(){TX=P.transactions();
  TX.forEach(t=>{const k=t.merch.toLowerCase(),d=t.desc.toLowerCase();t.cat=learned[k]||Object.entries(RULES).find(([w])=>d.includes(w))?.[1]||(t.amt>0?'Otros ingresos':'Otros gastos');t.type=t.amt>0?'ingreso':'gasto'});
@@ -99,14 +99,14 @@ function process(){TX=P.transactions();
  TX.filter(t=>t.amt<0).forEach(o=>{if(o.pair)return;const m=TX.find(i=>!i.pair&&i.type!=='rendimiento'&&Math.abs(i.amt+o.amt)<.005&&i.acc!==o.acc&&Math.abs(new Date(i.date)-new Date(o.date))<=5*864e5);if(m){o.pair=m.id;m.pair=o.id}});
  TX.forEach(t=>{if(t.type!=='rendimiento'&&(t.pair||manualInt.includes(t.id)||(!isSav(t.acc)&&TRX.test(t.desc+' '+t.merch))||(t.cp&&OWN.has(t.cp.replace(/\s/g,''))))){t.type='interna';t.cat='Transferencia interna'}})}
 const real=()=>TX.filter(t=>t.type!=='interna');
-const INTR=/inter[eé]s|interest|zinsen|remuneraci/i,TRX=/trade republic/i,OWN=new Set(((window.REAL||{}).accounts||[]).map(a=>(a.iban||'').replace(/\s/g,'')).filter(Boolean)),daily=()=>TX.filter(t=>t.type!=='interna'&&(t.type==='rendimiento'||!isSav(t.acc))),
+const INTR=/inter[eé]s|interest|zinsen|remuneraci/i,TRX=/trade republic/i,OWN=new Set(((window.REAL||{}).accounts||[]).map(a=>(a.iban||'').replace(/\s/g,'')).filter(Boolean)),daily=()=>TX.filter(t=>t.type!=='interna'&&!isBiz(t.acc)&&(t.type==='rendimiento'||!isSav(t.acc))),biz=()=>TX.filter(t=>t.type!=='interna'&&isBiz(t.acc)),
  endOf=m=>{const[y,mm]=m.split('-');return m+'-'+String(new Date(y,mm,0).getDate()).padStart(2,'0')};
 function bal(id,upto){const a=AM[id];return a.start+TX.filter(t=>t.acc===id&&(!upto||t.date<=upto)).reduce((s,t)=>s+t.amt,0)}
 const months=()=>[...new Set(TX.map(t=>ym(t.date)))].sort();
-function sums(m){const r=daily().filter(t=>ym(t.date)===m);const inc=r.filter(t=>t.amt>0).reduce((s,t)=>s+t.amt,0),exp=-r.filter(t=>t.amt<0).reduce((s,t)=>s+t.amt,0);return{inc,exp,r}}
+function sums(m,src=daily){const r=src().filter(t=>ym(t.date)===m);const inc=r.filter(t=>t.amt>0).reduce((s,t)=>s+t.amt,0),exp=-r.filter(t=>t.amt<0).reduce((s,t)=>s+t.amt,0);return{inc,exp,r}}
 let charts=[];const ch=(el,cfg)=>{const c=getComputedStyle(document.documentElement);Chart.defaults.color=c.getPropertyValue('--mut');Chart.defaults.borderColor=c.getPropertyValue('--ln');Chart.defaults.font.family='Plus Jakarta Sans';charts.push(new Chart(el,cfg))};
 const pal=['#1F6FD1','#0B1F3A','#4FB3E8','#E2A03F','#17885A','#7B5EA7','#C8372D','#5B6880','#2AA198','#9CB8E0'];
-let month=null;
+let month=null,bizM=null;
 function recurring(){const g={};daily().forEach(t=>{(g[t.merch]??=[]).push(t)});return Object.entries(g).map(([m,l])=>{const ms=new Set(l.map(t=>ym(t.date))),am=l.map(t=>Math.abs(t.amt));if(ms.size<3||Math.max(...am)/Math.min(...am)>1.2||l[0].amt>0&&m!=='Acme SL')return null;
  const last=l[0],prev=l[1],nx=new Date(last.date);nx.setMonth(nx.getMonth()+1);return{m,amt:last.amt,cat:last.cat,next:nx.toLocaleDateString('es-ES'),year:last.amt*12,up:Math.abs(last.amt)>Math.abs(prev.amt)*1.05}}).filter(Boolean)}
 // ---- MyInvestor: entrada manual + cotizaciones reales del servidor ----
@@ -147,10 +147,10 @@ async function miPost(a,f){if(window.READONLY){miMsg='Esta es la copia de solo l
 const val=id=>document.getElementById(id).value;
 let miCancel=null;function confirmCancel(i){if(miCancel===i){miCancel=null;miPost('plan',{isin:i,cancel:1})}else{miCancel=i;miMsg='Pulsa «Cancelar» otra vez en la misma aportación para eliminarla definitivamente.';go(cur)}}
 const V={
-panel(){const ms=months();if(!ms.length){v.innerHTML='<h1>Aún no hay movimientos</h1><p>Conecta un banco y sincroniza en <a href="/">Conexiones</a>.</p>';return}month??=ms.at(-1);const {inc,exp,r}=sums(month),mt=MI?miCalc().total:0,tot=A.reduce((s,a)=>s+bal(a.id),0)+mt,sa=A.filter(a=>isSav(a.id)).reduce((s,a)=>s+bal(a.id),0),sav=inc?(inc-exp)/inc*100:0;
+panel(){const ms=months();if(!ms.length){v.innerHTML='<h1>Aún no hay movimientos</h1><p>Conecta un banco y sincroniza en <a href="/">Conexiones</a>.</p>';return}month??=ms.at(-1);const {inc,exp,r}=sums(month),mt=MI?miCalc().total:0,tot=A.reduce((s,a)=>s+bal(a.id),0)+mt,sa=A.filter(a=>isSav(a.id)).reduce((s,a)=>s+bal(a.id),0),bz=A.filter(a=>isBiz(a.id)).reduce((s,a)=>s+bal(a.id),0),sav=inc?(inc-exp)/inc*100:0;
  const byC={};r.filter(t=>t.amt<0).forEach(t=>byC[t.cat]=(byC[t.cat]||0)-t.amt);const cats=Object.entries(byC).sort((a,b)=>b[1]-a[1]);
  v.innerHTML=`<p class="mut">Patrimonio total en ${A.length+(MI?1:0)} entidades · sincronizado ${SYNC}</p><div class="hero">${eur(tot)}</div>
- <div class="kp"><div><span class="mut">Día a día</span><strong>${eur(tot-sa-mt)}</strong></div><div><span class="mut">Ahorro</span><strong>${eur(sa)}</strong></div>${MI?`<div><span class="mut">MyInvestor (efectivo + inversiones)</span><strong>${eur(mt)}</strong></div>`:''}</div>
+ <div class="kp"><div><span class="mut">Día a día</span><strong>${eur(tot-sa-mt-bz)}</strong></div>${A.some(a=>isBiz(a.id))?`<div><span class="mut">Empresa</span><strong>${eur(bz)}</strong></div>`:''}<div><span class="mut">Ahorro</span><strong>${eur(sa)}</strong></div>${MI?`<div><span class="mut">MyInvestor (efectivo + inversiones)</span><strong>${eur(mt)}</strong></div>`:''}</div>
  <h2>Día a día · ingresos y gastos reales (sin traspasos entre tus cuentas)</h2>
  <div class="fl"><select id="ms">${ms.map(m=>`<option ${m===month?'selected':''}>${m}</option>`).join('')}</select></div>
  <div class="kp"><div><span class="mut">Ingresos</span><strong class="pos">${eur(inc)}</strong></div><div><span class="mut">Gastos</span><strong class="neg">${eur(exp)}</strong></div><div><span class="mut">Balance</span><strong>${eur(inc-exp)}</strong></div><div><span class="mut">Tasa de ahorro</span><strong>${sav.toFixed(1)} %</strong></div></div>
@@ -158,10 +158,10 @@ panel(){const ms=months();if(!ms.length){v.innerHTML='<h1>Aún no hay movimiento
  <div class="box"><h2>Gasto por categoría</h2><canvas id="c3"></canvas></div><div class="box"><h2>Peso sobre ingresos</h2><table>${cats.map(([c,v])=>`<tr><td>${c}</td><td class="r">${eur(v)}</td><td class="r mut">${inc?(v/inc*100).toFixed(1):0} %</td></tr>`).join('')}</table></div></div>`;
  ms_.onchange=0;document.getElementById('ms').onchange=e=>{month=e.target.value;go('panel')};
  const ends=ms.map(endOf),sum=(f,e)=>A.filter(f).reduce((s,a)=>s+bal(a.id,e),0);
- ch(c1,{type:'line',data:{labels:ms,datasets:[{label:'Día a día',data:ends.map(e=>sum(a=>!isSav(a.id),e)),borderColor:pal[1],tension:.3},{label:'Ahorro',data:ends.map(e=>sum(a=>isSav(a.id),e)),borderColor:pal[0],tension:.3}]}});
+ ch(c1,{type:'line',data:{labels:ms,datasets:[{label:'Día a día',data:ends.map(e=>sum(a=>!isSav(a.id)&&!isBiz(a.id),e)),borderColor:pal[1],tension:.3},{label:'Empresa',data:ends.map(e=>sum(a=>isBiz(a.id),e)),borderColor:pal[3],tension:.3},{label:'Ahorro',data:ends.map(e=>sum(a=>isSav(a.id),e)),borderColor:pal[0],tension:.3}]}});
  ch(c2,{type:'bar',data:{labels:ms,datasets:[{label:'Ingresos',data:ms.map(m=>sums(m).inc),backgroundColor:pal[0]},{label:'Gastos',data:ms.map(m=>sums(m).exp),backgroundColor:pal[3]}]}});
  ch(c3,{type:'doughnut',data:{labels:cats.map(c=>c[0]),datasets:[{data:cats.map(c=>c[1]),backgroundColor:pal,borderWidth:0}]},options:{plugins:{legend:{position:'right'}}}})},
-cuentas(){v.innerHTML=`<h1>Cuentas</h1><p class="mut">${window.READONLY?'Datos reales · copia de solo lectura.':window.REAL?'Datos reales en modo solo lectura. Gestiona tus bancos en <a href="/">Conexiones</a>.':'Conexiones de demostración. Para datos reales hace falta el backend con un proveedor AIS.'}</p><div class="g2">${A.map(a=>`<div class="box"><div class="mut">${a.bank} · ${a.alias}</div><div style="font-size:26px;font-weight:800">${eur(bal(a.id))}</div><div class="mut">${a.iban}</div><p><select data-k="${a.id}"><option value="diario">Día a día</option><option value="ahorro" ${isSav(a.id)?'selected':''}>Ahorro</option></select></p><p><span class="tag">${a.status||'Demo · sin consentimiento real'}</span></p>${a.available!=null?`<div class="mut">Disponible: ${eur(a.available)}</div>`:''}<div class="mut">Última sincronización: ${(a.sync||SYNC).replace('T',' ')}</div><button class="b" onclick="flt.acc='${a.id}';go('movimientos')">Ver movimientos</button></div>`).join('')}</div>`;
+cuentas(){v.innerHTML=`<h1>Cuentas</h1><p class="mut">${window.READONLY?'Datos reales · copia de solo lectura.':window.REAL?'Datos reales en modo solo lectura. Gestiona tus bancos en <a href="/">Conexiones</a>.':'Conexiones de demostración. Para datos reales hace falta el backend con un proveedor AIS.'}</p><div class="g2">${A.map(a=>`<div class="box"><div class="mut">${a.bank} · ${a.alias}</div><div style="font-size:26px;font-weight:800">${eur(bal(a.id))}</div><div class="mut">${a.iban}</div><p><select data-k="${a.id}">${[['diario','Día a día'],['empresa','Empresa'],['ahorro','Ahorro']].map(([k,n])=>`<option value="${k}" ${kindOf(a.id)===k?'selected':''}>${n}</option>`).join('')}</select></p><p><span class="tag">${a.status||'Demo · sin consentimiento real'}</span></p>${a.available!=null?`<div class="mut">Disponible: ${eur(a.available)}</div>`:''}<div class="mut">Última sincronización: ${(a.sync||SYNC).replace('T',' ')}</div><button class="b" onclick="flt.acc='${a.id}';go('movimientos')">Ver movimientos</button></div>`).join('')}</div>`;
  v.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{kinds[s.dataset.k]=s.value;sv('cf_kind',kinds);process();go('cuentas')})},
 movimientos(){const all=[...CATG,...CATI,'Transferencia interna'],q=(flt.q||'').toLowerCase();
  const L=TX.filter(t=>(!q||(t.desc+t.merch+t.amt+t.date+AM[t.acc].bank).toLowerCase().includes(q))&&(!flt.acc||t.acc===flt.acc)&&(!flt.cat||t.cat===flt.cat)&&(!flt.type||t.type===flt.type));
@@ -176,6 +176,20 @@ movimientos(){const all=[...CATG,...CATI,'Transferencia interna'],q=(flt.q||'').
  fa.onchange=e=>{flt.acc=e.target.value;go('movimientos')};fc.onchange=e=>{flt.cat=e.target.value;go('movimientos')};ft.onchange=e=>{flt.type=e.target.value;go('movimientos')};
  v.querySelectorAll('select[data-m]').forEach(s=>s.onchange=()=>{learned[s.dataset.m.toLowerCase()]=s.value;sv('cf_rules',learned);process();go('movimientos')});
  v.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const i=b.dataset.i;manualInt=manualInt.includes(i)?manualInt.filter(x=>x!==i):[...manualInt,i];sv('cf_int',manualInt);process();go('movimientos')})},
+empresa(){const B=A.filter(a=>isBiz(a.id)),ms=months();
+ if(!B.length){v.innerHTML='<h1>Actividad empresarial</h1><p class="mut">No hay cuentas marcadas como empresa. Puedes marcarlas en Cuentas.</p>';return}
+ bizM??=ms.at(-1);const {inc,exp,r}=sums(bizM,biz),tb=B.reduce((s,a)=>s+bal(a.id),0),byC={};
+ r.filter(t=>t.amt<0).forEach(t=>byC[t.cat]=(byC[t.cat]||0)-t.amt);const cats=Object.entries(byC).sort((a,b)=>b[1]-a[1]);
+ v.innerHTML=`<h1>Actividad empresarial</h1><p class="mut">${B.map(a=>a.bank+' · '+a.alias).join(', ')} · sincronizado ${SYNC}</p><div class="hero">${eur(tb)}</div>
+ <div class="kp"><div><span class="mut">Ingresos</span><strong class="pos">${eur(inc)}</strong></div><div><span class="mut">Gastos</span><strong class="neg">${eur(exp)}</strong></div>
+ <div><span class="mut">Resultado</span><strong>${eur(inc-exp)}</strong></div><div><span class="mut">Margen</span><strong>${inc?((inc-exp)/inc*100).toFixed(1):0} %</strong></div></div>
+ <div class="fl"><select id="bm">${ms.map(m=>`<option ${m===bizM?'selected':''}>${m}</option>`).join('')}</select></div>
+ <div class="g2"><div class="box"><h2>Ingresos frente a gastos</h2><canvas id="c8"></canvas></div>
+ <div class="box"><h2>Gastos por categoría</h2><table>${cats.map(([c,x])=>`<tr><td>${c}</td><td class="r">${eur(x)}</td><td class="r mut">${inc?(x/inc*100).toFixed(1):0} %</td></tr>`).join('')||'<tr><td class="mut">Sin gastos este mes</td></tr>'}</table></div></div>
+ <div class="box tw"><h2>Movimientos del mes</h2><table><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th class="r">Importe</th></tr>${r.map(t=>`<tr><td>${t.date}</td><td>${t.desc}</td><td>${t.cat}</td><td class="r ${t.amt>0?'pos':'neg'}">${eur(t.amt)}</td></tr>`).join('')}</table>
+ <p class="mut">Los traspasos entre esta cuenta y tus cuentas personales no cuentan como ingreso ni gasto.</p></div>`;
+ bm.onchange=e=>{bizM=e.target.value;go('empresa')};
+ ch(c8,{type:'bar',data:{labels:ms,datasets:[{label:'Ingresos',data:ms.map(m=>sums(m,biz).inc),backgroundColor:pal[0]},{label:'Gastos',data:ms.map(m=>sums(m,biz).exp),backgroundColor:pal[6]}]}})},
 ahorro(){const S=A.filter(a=>isSav(a.id)),ids=S.map(a=>a.id),ms=months();
  if(!S.length){v.innerHTML='<h1>Ahorro</h1><p class="mut">No hay cuentas marcadas como ahorro. Puedes marcarlas en Cuentas.</p>';return}
  const T=TX.filter(t=>ids.includes(t.acc)),int=m=>T.filter(t=>t.type==='rendimiento'&&(!m||ym(t.date)===m)).reduce((s,t)=>s+t.amt,0),
@@ -266,9 +280,9 @@ presupuestos(){const m=months().at(-1),{r}=sums(m),goal=ld('cf_goal',{name:'Fond
  <div class="fl" style="margin-top:10px"><input id="gn" value="${goal.name}"><input id="gt" type="number" value="${goal.target}"><button class="b" id="gs">Guardar objetivo</button></div></div>`;
  bs.onclick=()=>{const n=+bv.value;if(n>0)budgets[bc.value]=n;else delete budgets[bc.value];sv('cf_bud',budgets);go('presupuestos')};
  gs.onclick=()=>{sv('cf_goal',{name:gn.value,target:+gt.value||1});go('presupuestos')}}};
-const N={panel:'Panel',ahorro:'Ahorro',myinvestor:'MyInvestor',cuentas:'Cuentas',movimientos:'Movimientos',recurrentes:'Recurrentes',presupuestos:'Presupuestos'};let flt={},cur;var ms_={};
+const N={panel:'Panel',empresa:'Empresa',ahorro:'Ahorro',myinvestor:'MyInvestor',cuentas:'Cuentas',movimientos:'Movimientos',recurrentes:'Recurrentes',presupuestos:'Presupuestos'};let flt={},cur;var ms_={};
 const IC={panel:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',ahorro:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v10M15 9.5h-4.5a1.5 1.5 0 0 0 0 3h3a1.5 1.5 0 0 1 0 3H9',
- myinvestor:'M3 17l6-6 4 4 8-8M14 7h7v7',cuentas:'M3 6h18v12H3zM3 10h18M7 15h3',movimientos:'M7 20V4M4 7l3-3 3 3M17 4v16M14 17l3 3 3-3',
+ myinvestor:'M3 17l6-6 4 4 8-8M14 7h7v7',cuentas:'M3 6h18v12H3zM3 10h18M7 15h3',empresa:'M4 8h16v11H4zM9 8V5h6v3M4 13h16',movimientos:'M7 20V4M4 7l3-3 3 3M17 4v16M14 17l3 3 3-3',
  recurrentes:'M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5',presupuestos:'M12 3v9h9A9 9 0 1 1 12 3zM15 3.5A9 9 0 0 1 20.5 9H15z',tema:'M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18'},
  ico=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 function band(){const ch=[...v.children],fb=ch.find(e=>e.matches('.kp,.g2,.box,.tw'));v.style.setProperty('--bh',(fb?fb.offsetTop+56:110)+'px');ch.forEach(e=>e.classList.toggle('ob',!!fb&&e.offsetTop<fb.offsetTop))}
