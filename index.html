@@ -59,7 +59,6 @@ lf.onsubmit=async e=>{e.preventDefault();le.textContent='Abriendo…';
   const d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(f.iv)},key,b64d(f.ct))));
   window.REAL=d.real;window.MI=d.mi;lock.remove();
   const s=document.createElement('script');s.textContent=appjs.textContent;document.body.appendChild(s);
-  banner.style.display='';banner.textContent='Copia de solo lectura · datos del '+d.updated.replace('T',' a las ')+'. Para actualizar, sincroniza en el Mac.';
  }catch(err){le.textContent='Contraseña incorrecta o datos no disponibles todavía.'}};
 </script>
 <script type="text/plain" id="appjs">
