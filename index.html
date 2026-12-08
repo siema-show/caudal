@@ -37,6 +37,10 @@ button.b{cursor:pointer;background:color-mix(in srgb,var(--ac) 12%,transparent);
 .ob button.b{background:rgba(255,255,255,.14);color:#fff}.fl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .tag{font-size:12px;padding:3px 10px;border-radius:20px;background:color-mix(in srgb,var(--ac) 10%,transparent);color:var(--ac);font-weight:600}
 .bar{height:8px;background:var(--ln);border-radius:4px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ac);border-radius:4px}.bar i.over{background:var(--neg)}
+.mv{padding:6px 20px}.mvr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:13px 0;border-bottom:1px solid var(--ln)}.mvr:last-child{border-bottom:0}
+.mvm{min-width:0}.mvm b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mvm .mut{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mva{font-weight:800;white-space:nowrap;text-align:right}.mvc{grid-column:1/-1;display:flex;gap:8px;align-items:center;min-width:0}.mvc select{min-width:0;max-width:100%;font-size:13px;padding:5px 8px}.mvc .b{padding:5px 10px}
+@media(min-width:761px){.mvr{grid-template-columns:minmax(0,1fr) 240px 120px}.mvc{grid-column:2;grid-row:1}.mva{grid-column:3;grid-row:1}.mvc select{flex:1}}
 details summary{cursor:pointer;font-weight:600}
 @media(max-width:760px){body{flex-direction:column}
  nav{position:fixed;left:0;right:0;bottom:0;width:auto;z-index:20;flex-direction:row;overflow-x:auto;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 20px rgba(0,0,0,.15)}
@@ -170,8 +174,9 @@ movimientos(){const all=[...CATG,...CATI,'Transferencia interna'],q=(flt.q||'').
  <select id="fc"><option value="">Todas las categorías</option>${all.map(c=>`<option ${flt.cat===c?'selected':''}>${c}</option>`).join('')}</select>
  <select id="ft"><option value="">Todos los tipos</option>${['ingreso','gasto','interna','rendimiento'].map(c=>`<option ${flt.type===c?'selected':''}>${c}</option>`).join('')}</select></div>
  <p class="mut">${L.length} movimientos. Al cambiar una categoría se crea una regla para ese comercio.</p>
- <div class="box tw"><table><tr><th>Fecha</th><th>Concepto</th><th>Comercio</th><th>Banco</th><th>Categoría</th><th class="r">Importe</th><th></th></tr>
- ${L.slice(0,300).map(t=>`<tr><td>${t.date}</td><td>${t.desc}</td><td>${t.merch}</td><td>${AM[t.acc].bank}</td><td>${t.type==='interna'?'<span class="tag">Transferencia interna</span>':`<select data-m="${t.merch}">${(t.amt>0?CATI:CATG).map(c=>`<option ${c===t.cat?'selected':''}>${c}</option>`).join('')}</select>`}</td><td class="r ${t.amt>0?'pos':'neg'}">${eur(t.amt)}</td><td>${t.pair?'':`<button class="b" data-i="${t.id}" title="Marcar o desmarcar como transferencia interna">⇄</button>`}</td></tr>`).join('')}</table></div>`;
+ <div class="box mv">${L.slice(0,300).map(t=>`<div class="mvr"><div class="mvm"><b>${t.desc}</b><span class="mut">${t.merch&&t.merch!==t.desc?t.merch+' · ':''}${AM[t.acc].bank} · ${t.date.split('-').reverse().join('/')}</span></div>
+ <div class="mva ${t.amt>0?'pos':'neg'}">${eur(t.amt)}</div>
+ <div class="mvc">${t.type==='interna'?'<span class="tag">Transferencia interna</span>':`<select data-m="${t.merch}">${(t.amt>0?CATI:CATG).map(c=>`<option ${c===t.cat?'selected':''}>${c}</option>`).join('')}</select>`}${t.pair?'':`<button class="b" data-i="${t.id}" title="Marcar o desmarcar como transferencia interna">⇄</button>`}</div></div>`).join('')}</div>`;
  q.oninput=e=>{flt.q=e.target.value;clearTimeout(window._t);window._t=setTimeout(()=>{go('movimientos');const i=document.getElementById('q');i.focus();i.setSelectionRange(99,99)},300)};
  fa.onchange=e=>{flt.acc=e.target.value;go('movimientos')};fc.onchange=e=>{flt.cat=e.target.value;go('movimientos')};ft.onchange=e=>{flt.type=e.target.value;go('movimientos')};
  v.querySelectorAll('select[data-m]').forEach(s=>s.onchange=()=>{learned[s.dataset.m.toLowerCase()]=s.value;sv('cf_rules',learned);process();go('movimientos')});
