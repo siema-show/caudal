@@ -81,13 +81,13 @@ const DemoProvider={name:'demo',accounts(){return[
  return T.sort((a,b)=>b.date.localeCompare(a.date))}};
 const RealProvider={name:'real',accounts(){return REAL.accounts.map(a=>({id:a.uid,bank:a.bank,alias:a.name,iban:a.iban?a.iban.slice(0,4)+' •••• '+a.iban.slice(-4):'',
  start:(a.balance??0)-REAL.transactions.filter(t=>t.account_uid===a.uid).reduce((s,t)=>s+t.amount,0),status:a.status,sync:a.last_sync,available:a.available}))},
- transactions(){return REAL.transactions.map(t=>({id:t.id,date:t.date,acc:t.account_uid,desc:t.description||t.counterparty||'Movimiento',merch:t.counterparty||t.description||'Desconocido',amt:t.amount,status:t.status}))}};
+ transactions(){return REAL.transactions.map(t=>({id:t.id,date:t.date,acc:t.account_uid,desc:t.description||t.counterparty||'Movimiento',merch:t.counterparty||t.description||'Desconocido',amt:t.amount,status:t.status,cp:t.cp_iban||''}))}};
 const P=window.REAL?RealProvider:DemoProvider,SYNC=window.REAL?(REAL.accounts.map(a=>a.last_sync).filter(Boolean).sort().at(-1)||'nunca').replace('T',' '):new Date().toLocaleString('es-ES');
 if(window.REAL)banner.style.display='none';
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const CATG=['Vivienda y alquiler','Alimentación y supermercado','Restaurantes y ocio','Transporte y combustible','Compras personales','Ropa y complementos','Salud','Gimnasio y deporte','Suscripciones','Viajes','Formación','Impuestos','Otros gastos'],
+const CATG=['Vivienda y alquiler','Alimentación y supermercado','Restaurantes y ocio','Transporte y combustible','Compras personales','Ropa y complementos','Salud','Gimnasio y deporte','Suscripciones','Viajes','Formación','Inversión','Impuestos','Otros gastos'],
 CATI=['Nómina','Actividad profesional','Transferencias recibidas','Rendimientos','Otros ingresos'];
-const RULES={mercadona:'Alimentación y supermercado',lidl:'Alimentación y supermercado',repsol:'Transporte y combustible',cabify:'Transporte y combustible',zara:'Ropa y complementos',amazon:'Compras personales',bar:'Restaurantes y ocio',glovo:'Restaurantes y ocio',farmacia:'Salud','basic fit':'Gimnasio y deporte',netflix:'Suscripciones',spotify:'Suscripciones',alquiler:'Vivienda y alquiler',mapfre:'Vivienda y alquiler',nomina:'Nómina',factura:'Actividad profesional'};
+const RULES={mercadona:'Alimentación y supermercado',lidl:'Alimentación y supermercado',repsol:'Transporte y combustible',cabify:'Transporte y combustible',zara:'Ropa y complementos',amazon:'Compras personales',bar:'Restaurantes y ocio',glovo:'Restaurantes y ocio',farmacia:'Salud','basic fit':'Gimnasio y deporte',netflix:'Suscripciones',spotify:'Suscripciones',alquiler:'Vivienda y alquiler',mapfre:'Vivienda y alquiler',nomina:'Nómina',factura:'Actividad profesional',myinvestor:'Inversión',andbank:'Inversión'};
 let learned=ld('cf_rules',{}),manualInt=ld('cf_int',[]),budgets=ld('cf_bud',{'Restaurantes y ocio':200,'Alimentación y supermercado':250,'Transporte y combustible':100,'Compras personales':150});
 const A=P.accounts(),AM=Object.fromEntries(A.map(a=>[a.id,a]));let TX=[],kinds=ld('cf_kind',{});
 const isSav=id=>kinds[id]?kinds[id]==='ahorro':/trade republic/i.test(AM[id].bank);
@@ -97,9 +97,9 @@ function process(){TX=P.transactions();
  TX.forEach(t=>{if(isSav(t.acc)&&t.amt>0&&INTR.test(t.desc+' '+t.merch)){t.type='rendimiento';t.cat='Rendimientos'}});
  // Conciliación de transferencias internas: importe opuesto, cuentas propias distintas, ≤3 días
  TX.filter(t=>t.amt<0).forEach(o=>{if(o.pair)return;const m=TX.find(i=>!i.pair&&i.type!=='rendimiento'&&Math.abs(i.amt+o.amt)<.005&&i.acc!==o.acc&&Math.abs(new Date(i.date)-new Date(o.date))<=5*864e5);if(m){o.pair=m.id;m.pair=o.id}});
- TX.forEach(t=>{if(t.pair||manualInt.includes(t.id)||(!isSav(t.acc)&&TRX.test(t.desc+' '+t.merch))){t.type='interna';t.cat='Transferencia interna'}})}
+ TX.forEach(t=>{if(t.type!=='rendimiento'&&(t.pair||manualInt.includes(t.id)||(!isSav(t.acc)&&TRX.test(t.desc+' '+t.merch))||(t.cp&&OWN.has(t.cp.replace(/\s/g,''))))){t.type='interna';t.cat='Transferencia interna'}})}
 const real=()=>TX.filter(t=>t.type!=='interna');
-const INTR=/inter[eé]s|interest|zinsen|remuneraci/i,TRX=/trade republic|myinvestor/i,daily=()=>TX.filter(t=>t.type!=='interna'&&t.type!=='rendimiento'&&!isSav(t.acc)),
+const INTR=/inter[eé]s|interest|zinsen|remuneraci/i,TRX=/trade republic/i,OWN=new Set(((window.REAL||{}).accounts||[]).map(a=>(a.iban||'').replace(/\s/g,'')).filter(Boolean)),daily=()=>TX.filter(t=>t.type!=='interna'&&(t.type==='rendimiento'||!isSav(t.acc))),
  endOf=m=>{const[y,mm]=m.split('-');return m+'-'+String(new Date(y,mm,0).getDate()).padStart(2,'0')};
 function bal(id,upto){const a=AM[id];return a.start+TX.filter(t=>t.acc===id&&(!upto||t.date<=upto)).reduce((s,t)=>s+t.amt,0)}
 const months=()=>[...new Set(TX.map(t=>ym(t.date)))].sort();
