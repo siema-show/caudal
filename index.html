@@ -2,35 +2,46 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Caudal · Finanzas personales (demo)</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-:root{--bg:#EEF2F1;--sf:#fff;--ink:#17222E;--mut:#5E6B78;--ln:#D9E0E3;--ac:#0F6E66;--pos:#15803D;--neg:#B4471B;--warn:#FFF4D6;--wink:#7A5200;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1519;--sf:#162026;--ink:#E6EDF0;--mut:#93A3AE;--ln:#26343C;--ac:#4CC2B4;--pos:#5BD08A;--neg:#F08A5D;--warn:#3A2E10;--wink:#F3D27A;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0E1519;--sf:#162026;--ink:#E6EDF0;--mut:#93A3AE;--ln:#26343C;--ac:#4CC2B4;--pos:#5BD08A;--neg:#F08A5D;--warn:#3A2E10;--wink:#F3D27A;color-scheme:dark}
+:root{--bg:#F1F4F9;--sf:#fff;--ink:#0E1B2E;--mut:#5B6880;--ln:#E1E6EF;--ac:#1F6FD1;--band:#0B1F3A;--pos:#17885A;--neg:#C8372D;--warn:#FFF3D1;--wink:#6E4E00;--sh:0 1px 2px rgba(14,27,46,.06),0 10px 28px rgba(14,27,46,.07);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#08111F;--sf:#111D31;--ink:#E7EDF7;--mut:#93A1B8;--ln:#1E2C44;--ac:#5AA2F5;--band:#0D2547;--pos:#4CC38A;--neg:#F07A6E;--warn:#3A2E10;--wink:#F3D27A;--sh:0 0 0 1px #1E2C44;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#08111F;--sf:#111D31;--ink:#E7EDF7;--mut:#93A1B8;--ln:#1E2C44;--ac:#5AA2F5;--band:#0D2547;--pos:#4CC38A;--neg:#F07A6E;--warn:#3A2E10;--wink:#F3D27A;--sh:0 0 0 1px #1E2C44;color-scheme:dark}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums;display:flex}
-nav{width:210px;padding:22px 14px;border-right:1px solid var(--ln);background:var(--sf);display:flex;flex-direction:column;gap:4px}
-nav b{font-size:20px;padding:0 10px 18px}nav button{all:unset;cursor:pointer;padding:9px 10px;border-radius:8px;color:var(--mut)}
-nav button.on{background:var(--bg);color:var(--ink);font-weight:600}nav button:focus-visible{outline:2px solid var(--ac)}
-nav .sp{flex:1}main{flex:1;overflow:auto;padding:24px clamp(14px,3vw,36px)}
-.demo{background:var(--warn);color:var(--wink);padding:10px 14px;border-radius:8px;margin-bottom:20px;font-size:14px}
-h1{font-size:28px;margin:0 0 4px}h2{font-size:17px;margin:0 0 12px}.mut{color:var(--mut);font-size:13px}
-.hero{font-size:clamp(38px,6vw,60px);font-weight:800;letter-spacing:-.02em;margin:6px 0 18px}
-.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:12px;overflow:hidden;margin-bottom:22px}
-.kp div{background:var(--sf);padding:14px 16px}.kp strong{display:block;font-size:21px}
-.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
-.box{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:18px;margin-bottom:18px;min-width:0}
-.pos{color:var(--pos)}.neg{color:var(--neg)}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;display:flex}
+nav{width:232px;padding:26px 14px;background:var(--band);color:#fff;display:flex;flex-direction:column;gap:2px;flex:none}
+nav b{font-size:22px;font-weight:800;letter-spacing:-.02em;padding:0 12px 24px}
+nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:rgba(255,255,255,.7);font-weight:600;font-size:14px}
+nav button:hover{background:rgba(255,255,255,.07)}nav button.on{background:var(--ac);color:#fff}nav button:focus-visible{outline:2px solid #fff}
+nav svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}nav .sp{flex:1}
+main{flex:1;overflow:auto;padding:28px clamp(14px,3vw,40px) 40px}
+#banner{position:relative;z-index:1;max-width:1180px;margin:0 auto 18px}
+#v{position:relative;isolation:isolate;max-width:1180px;margin:0 auto}
+#v::before{content:"";position:absolute;z-index:-1;left:-100vmax;right:-100vmax;top:-80px;height:calc(var(--bh,170px) + 80px);background:var(--band)}
+.ob{color:#fff}.ob .mut,.mut.ob{color:rgba(255,255,255,.72)}.ob a{color:#fff}
+.ob input,.ob select{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);color:#fff}.ob option{color:#0E1B2E}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.02em}h2{font-size:16px;margin:0 0 12px}.mut{color:var(--mut);font-size:13px}
+.hero{font-size:clamp(36px,6vw,54px);font-weight:800;letter-spacing:-.03em;margin:2px 0 18px}
+.demo{background:var(--warn);color:var(--wink);padding:12px 16px;border-radius:14px;font-size:14px;margin-bottom:16px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.kp div{background:var(--sf);color:var(--ink);padding:16px 18px;border-radius:18px;box-shadow:var(--sh)}.kp strong{display:block;font-size:20px;font-weight:800;margin-top:2px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.box{background:var(--sf);color:var(--ink);border:1px solid transparent;border-radius:20px;padding:20px;margin-bottom:16px;min-width:0;box-shadow:var(--sh)}
+.box[style*="dashed"]{border-color:var(--ac)}.pos{color:var(--pos)}.neg{color:var(--neg)}
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}
-td,th{padding:9px 8px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}th{color:var(--mut);font-weight:600}
-td.r,th.r{text-align:right}
-input,select,button.b{font:inherit;color:var(--ink);background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:7px 10px}
-button.b{cursor:pointer}.fl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.tag{font-size:12px;padding:2px 8px;border-radius:20px;background:var(--bg);color:var(--mut)}
-.bar{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--ac)}
-.bar i.over{background:var(--neg)}
-@media(max-width:760px){body{flex-direction:column}nav{width:auto;flex-direction:row;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--ln)}nav b,nav .sp{display:none}nav button{white-space:nowrap}}
+td,th{padding:11px 8px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+td.r,th.r{text-align:right}tr:last-child td{border-bottom:0}
+input,select,button.b{font:inherit;color:var(--ink);background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:8px 12px}
+button.b{cursor:pointer;background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac);border-color:transparent;font-weight:600}
+.ob button.b{background:rgba(255,255,255,.14);color:#fff}.fl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tag{font-size:12px;padding:3px 10px;border-radius:20px;background:color-mix(in srgb,var(--ac) 10%,transparent);color:var(--ac);font-weight:600}
+.bar{height:8px;background:var(--ln);border-radius:4px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ac);border-radius:4px}.bar i.over{background:var(--neg)}
+details summary{cursor:pointer;font-weight:600}
+@media(max-width:760px){body{flex-direction:column}
+ nav{position:fixed;left:0;right:0;bottom:0;width:auto;z-index:20;flex-direction:row;overflow-x:auto;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 20px rgba(0,0,0,.15)}
+ nav b,nav .sp{display:none}nav button{flex-direction:column;gap:3px;min-width:66px;padding:6px 8px;font-size:10.5px;text-align:center;justify-content:center}
+ nav button.on{background:transparent;color:#fff}nav button.on svg{stroke:#8CC0FF}main{padding:20px 14px 100px}h1{font-size:22px}}
 </style></head><body>
 <nav id="nav"><b>Caudal</b></nav>
 <main><div class="demo" id="banner">Modo demostración: datos ficticios generados localmente. No hay ninguna conexión bancaria real activa.</div><div id="v"></div></main>
@@ -93,8 +104,8 @@ const INTR=/inter[eé]s|interest|zinsen|remuneraci/i,TRX=/trade republic|myinves
 function bal(id,upto){const a=AM[id];return a.start+TX.filter(t=>t.acc===id&&(!upto||t.date<=upto)).reduce((s,t)=>s+t.amt,0)}
 const months=()=>[...new Set(TX.map(t=>ym(t.date)))].sort();
 function sums(m){const r=daily().filter(t=>ym(t.date)===m);const inc=r.filter(t=>t.amt>0).reduce((s,t)=>s+t.amt,0),exp=-r.filter(t=>t.amt<0).reduce((s,t)=>s+t.amt,0);return{inc,exp,r}}
-let charts=[];const ch=(el,cfg)=>{const c=getComputedStyle(document.documentElement);Chart.defaults.color=c.getPropertyValue('--mut');Chart.defaults.borderColor=c.getPropertyValue('--ln');Chart.defaults.font.family='Manrope';charts.push(new Chart(el,cfg))};
-const pal=['#0F6E66','#3B82C4','#C98A1B','#B4471B','#7B5EA7','#4C9A5B','#C2517A','#5E6B78','#2AA198','#8A6D3B'];
+let charts=[];const ch=(el,cfg)=>{const c=getComputedStyle(document.documentElement);Chart.defaults.color=c.getPropertyValue('--mut');Chart.defaults.borderColor=c.getPropertyValue('--ln');Chart.defaults.font.family='Plus Jakarta Sans';charts.push(new Chart(el,cfg))};
+const pal=['#1F6FD1','#0B1F3A','#4FB3E8','#E2A03F','#17885A','#7B5EA7','#C8372D','#5B6880','#2AA198','#9CB8E0'];
 let month=null;
 function recurring(){const g={};daily().forEach(t=>{(g[t.merch]??=[]).push(t)});return Object.entries(g).map(([m,l])=>{const ms=new Set(l.map(t=>ym(t.date))),am=l.map(t=>Math.abs(t.amt));if(ms.size<3||Math.max(...am)/Math.min(...am)>1.2||l[0].amt>0&&m!=='Acme SL')return null;
  const last=l[0],prev=l[1],nx=new Date(last.date);nx.setMonth(nx.getMonth()+1);return{m,amt:last.amt,cat:last.cat,next:nx.toLocaleDateString('es-ES'),year:last.amt*12,up:Math.abs(last.amt)>Math.abs(prev.amt)*1.05}}).filter(Boolean)}
@@ -256,8 +267,14 @@ presupuestos(){const m=months().at(-1),{r}=sums(m),goal=ld('cf_goal',{name:'Fond
  bs.onclick=()=>{const n=+bv.value;if(n>0)budgets[bc.value]=n;else delete budgets[bc.value];sv('cf_bud',budgets);go('presupuestos')};
  gs.onclick=()=>{sv('cf_goal',{name:gn.value,target:+gt.value||1});go('presupuestos')}}};
 const N={panel:'Panel',ahorro:'Ahorro',myinvestor:'MyInvestor',cuentas:'Cuentas',movimientos:'Movimientos',recurrentes:'Recurrentes',presupuestos:'Presupuestos'};let flt={},cur;var ms_={};
-function go(k){cur=k;charts.forEach(c=>c.destroy());charts=[];nav.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===k));V[k]();if(location.hash!=='#'+k)history.replaceState(null,'','#'+k)}
-nav.insertAdjacentHTML('beforeend',Object.entries(N).map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('')+'<span class="sp"></span><button id="th">Cambiar tema</button>');
+const IC={panel:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',ahorro:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v10M15 9.5h-4.5a1.5 1.5 0 0 0 0 3h3a1.5 1.5 0 0 1 0 3H9',
+ myinvestor:'M3 17l6-6 4 4 8-8M14 7h7v7',cuentas:'M3 6h18v12H3zM3 10h18M7 15h3',movimientos:'M7 20V4M4 7l3-3 3 3M17 4v16M14 17l3 3 3-3',
+ recurrentes:'M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5',presupuestos:'M12 3v9h9A9 9 0 1 1 12 3zM15 3.5A9 9 0 0 1 20.5 9H15z',tema:'M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18'},
+ ico=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+function band(){const ch=[...v.children],fb=ch.find(e=>e.matches('.kp,.g2,.box,.tw'));v.style.setProperty('--bh',(fb?fb.offsetTop+56:110)+'px');ch.forEach(e=>e.classList.toggle('ob',!!fb&&e.offsetTop<fb.offsetTop))}
+addEventListener('resize',()=>band());
+function go(k){cur=k;charts.forEach(c=>c.destroy());charts=[];nav.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===k));V[k]();band();if(location.hash!=='#'+k)history.replaceState(null,'','#'+k)}
+nav.insertAdjacentHTML('beforeend',Object.entries(N).map(([k,n])=>`<button data-k="${k}">${ico(IC[k])}<span>${n}</span></button>`).join('')+'<span class="sp"></span><button id="th">'+ico(IC.tema)+'<span>Tema</span></button>');
 nav.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(b.dataset.k!=='movimientos')flt={};go(b.dataset.k)});
 th.onclick=()=>{const d=document.documentElement,dk=d.dataset.theme?d.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;d.dataset.theme=dk?'light':'dark';sv('cf_theme',d.dataset.theme);go(cur)};
 if(window.REAL&&!window.READONLY)nav.insertAdjacentHTML('beforeend','<button onclick="location.href=\'/\'">Conexiones</button>');
