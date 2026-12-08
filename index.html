@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caudal · Finanzas personales (demo)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#EEF2F1;--sf:#fff;--ink:#17222E;--mut:#5E6B78;--ln:#D9E0E3;--ac:#0F6E66;--pos:#15803D;--neg:#B4471B;--warn:#FFF4D6;--wink:#7A5200;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1519;--sf:#162026;--ink:#E6EDF0;--mut:#93A3AE;--ln:#26343C;--ac:#4CC2B4;--pos:#5BD08A;--neg:#F08A5D;--warn:#3A2E10;--wink:#F3D27A;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1519;--sf:#162026;--ink:#E6EDF0;--mut:#93A3AE;--ln:#26343C;--ac:#4CC2B4;--pos:#5BD08A;--neg:#F08A5D;--warn:#3A2E10;--wink:#F3D27A;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums;display:flex}
+nav{width:210px;padding:22px 14px;border-right:1px solid var(--ln);background:var(--sf);display:flex;flex-direction:column;gap:4px}
+nav b{font-size:20px;padding:0 10px 18px}nav button{all:unset;cursor:pointer;padding:9px 10px;border-radius:8px;color:var(--mut)}
+nav button.on{background:var(--bg);color:var(--ink);font-weight:600}nav button:focus-visible{outline:2px solid var(--ac)}
+nav .sp{flex:1}main{flex:1;overflow:auto;padding:24px clamp(14px,3vw,36px)}
+.demo{background:var(--warn);color:var(--wink);padding:10px 14px;border-radius:8px;margin-bottom:20px;font-size:14px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:17px;margin:0 0 12px}.mut{color:var(--mut);font-size:13px}
+.hero{font-size:clamp(38px,6vw,60px);font-weight:800;letter-spacing:-.02em;margin:6px 0 18px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:12px;overflow:hidden;margin-bottom:22px}
+.kp div{background:var(--sf);padding:14px 16px}.kp strong{display:block;font-size:21px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.box{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:18px;margin-bottom:18px;min-width:0}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:9px 8px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}th{color:var(--mut);font-weight:600}
+td.r,th.r{text-align:right}
+input,select,button.b{font:inherit;color:var(--ink);background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:7px 10px}
+button.b{cursor:pointer}.fl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tag{font-size:12px;padding:2px 8px;border-radius:20px;background:var(--bg);color:var(--mut)}
+.bar{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--ac)}
+.bar i.over{background:var(--neg)}
+@media(max-width:760px){body{flex-direction:column}nav{width:auto;flex-direction:row;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--ln)}nav b,nav .sp{display:none}nav button{white-space:nowrap}}
+</style></head><body>
+<nav id="nav"><b>Caudal</b></nav>
+<main><div class="demo" id="banner">Modo demostración: datos ficticios generados localmente. No hay ninguna conexión bancaria real activa.</div><div id="v"></div></main>
+<div id="lock" style="position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:99">
+<form id="lf" style="text-align:center;padding:24px;width:min(340px,90vw)"><h1>Caudal</h1><p class="mut">Introduce tu contraseña</p>
+<input type="text" name="username" value="caudal" autocomplete="username" style="display:none">
+<input id="pw" type="password" autocomplete="current-password" style="width:100%;font-size:18px"><p><button class="b" style="width:100%">Entrar</button></p><p id="le" class="neg"></p></form></div>
+<script>
+window.READONLY=true;
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+lf.onsubmit=async e=>{e.preventDefault();le.textContent='Abriendo…';
+ try{const f=await(await fetch('data.enc.json?t='+Date.now(),{cache:'no-store'})).json();
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.value),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64d(f.salt),iterations:f.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  const d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(f.iv)},key,b64d(f.ct))));
+  window.REAL=d.real;window.MI=d.mi;lock.remove();
+  const s=document.createElement('script');s.textContent=appjs.textContent;document.body.appendChild(s);
+  banner.style.display='';banner.textContent='Copia de solo lectura · datos del '+d.updated.replace('T',' a las ')+'. Para actualizar, sincroniza en el Mac.';
+ }catch(err){le.textContent='Contraseña incorrecta o datos no disponibles todavía.'}};
+</script>
+<script type="text/plain" id="appjs">
+// ---- Capa de proveedor: sustituir DemoProvider por un BackendProvider que llame a /api (GoCardless/Tink/TrueLayer, solo AIS) ----
+const DemoProvider={name:'demo',accounts(){return[
+ {id:'san',bank:'Santander',alias:'Cuenta nómina',iban:'ES12 0049 •••• •••• 4821',start:3200},
+ {id:'bbva',bank:'BBVA',alias:'Cuenta online',iban:'ES45 0182 •••• •••• 0917',start:5400},
+ {id:'ing',bank:'ING',alias:'Cuenta sin nómina',iban:'ES78 1465 •••• •••• 3306',start:1800}]},
+ transactions(){let s=11;const r=()=>(s=s*16807%2147483647)/2147483647,T=[],today=new Date(2026,11,7);
+ const add=(d,acc,desc,merch,amt)=>{if(d<=today)T.push({id:T.length+'',date:d.toISOString().slice(0,10),acc,desc,merch,amt:Math.round(amt*100)/100})};
+ for(let m=0;m<7;m++){const y=2026,mo=5+m,D=n=>new Date(y,mo,n);
+  add(D(28),'bbva','NOMINA ACME SL','Acme SL',2150);add(D(1),'san','RECIBO ALQUILER','Inmobiliaria Sur',-750);
+  add(D(5),'ing','NETFLIX.COM','Netflix',m>=5?-15.99:-13.99);add(D(12),'ing','SPOTIFY','Spotify',-10.99);
+  add(D(3),'san','BASIC FIT','Basic-Fit',-29.99);add(D(10),'san','MAPFRE SEGURO HOGAR','Mapfre',-42);
+  add(D(29),'bbva','TRANSFERENCIA A CTA PROPIA','Yo',-500);add(D(30),'san','TRANSFERENCIA RECIBIDA','Yo',500);
+  if(m%2)add(D(18),'bbva','FACTURA CLIENTE','Estudio Norte',r()*400+300);
+  const V=[['MERCADONA','Mercadona',40],['LIDL','Lidl',30],['REPSOL','Repsol',55],['CABIFY','Cabify',14],['ZARA','Zara',45],['AMAZON EU','Amazon',35],['BAR LA ESQUINA','Bar La Esquina',22],['GLOVO','Glovo',24],['FARMACIA TRIANA','Farmacia Triana',15]];
+  for(let k=0;k<18;k++){const v=V[Math.floor(r()*V.length)];add(D(1+Math.floor(r()*28)),['san','bbva','ing'][Math.floor(r()*3)],v[0],v[1],-(v[2]*(.5+r())))}}
+ return T.sort((a,b)=>b.date.localeCompare(a.date))}};
+const RealProvider={name:'real',accounts(){return REAL.accounts.map(a=>({id:a.uid,bank:a.bank,alias:a.name,iban:a.iban?a.iban.slice(0,4)+' •••• '+a.iban.slice(-4):'',
+ start:(a.balance??0)-REAL.transactions.filter(t=>t.account_uid===a.uid).reduce((s,t)=>s+t.amount,0),status:a.status,sync:a.last_sync,available:a.available}))},
+ transactions(){return REAL.transactions.map(t=>({id:t.id,date:t.date,acc:t.account_uid,desc:t.description||t.counterparty||'Movimiento',merch:t.counterparty||t.description||'Desconocido',amt:t.amount,status:t.status}))}};
+const P=window.REAL?RealProvider:DemoProvider,SYNC=window.REAL?(REAL.accounts.map(a=>a.last_sync).filter(Boolean).sort().at(-1)||'nunca').replace('T',' '):new Date().toLocaleString('es-ES');
+if(window.REAL)banner.style.display='none';
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const CATG=['Vivienda y alquiler','Alimentación y supermercado','Restaurantes y ocio','Transporte y combustible','Compras personales','Ropa y complementos','Salud','Gimnasio y deporte','Suscripciones','Viajes','Formación','Impuestos','Otros gastos'],
+CATI=['Nómina','Actividad profesional','Transferencias recibidas','Rendimientos','Otros ingresos'];
+const RULES={mercadona:'Alimentación y supermercado',lidl:'Alimentación y supermercado',repsol:'Transporte y combustible',cabify:'Transporte y combustible',zara:'Ropa y complementos',amazon:'Compras personales',bar:'Restaurantes y ocio',glovo:'Restaurantes y ocio',farmacia:'Salud','basic fit':'Gimnasio y deporte',netflix:'Suscripciones',spotify:'Suscripciones',alquiler:'Vivienda y alquiler',mapfre:'Vivienda y alquiler',nomina:'Nómina',factura:'Actividad profesional'};
+let learned=ld('cf_rules',{}),manualInt=ld('cf_int',[]),budgets=ld('cf_bud',{'Restaurantes y ocio':200,'Alimentación y supermercado':250,'Transporte y combustible':100,'Compras personales':150});
+const A=P.accounts(),AM=Object.fromEntries(A.map(a=>[a.id,a]));let TX=[],kinds=ld('cf_kind',{});
+const isSav=id=>kinds[id]?kinds[id]==='ahorro':/trade republic/i.test(AM[id].bank);
+const eur=n=>n.toLocaleString('es-ES',{style:'currency',currency:'EUR'}),ym=d=>d.slice(0,7);
+function process(){TX=P.transactions();
+ TX.forEach(t=>{const k=t.merch.toLowerCase(),d=t.desc.toLowerCase();t.cat=learned[k]||Object.entries(RULES).find(([w])=>d.includes(w))?.[1]||(t.amt>0?'Otros ingresos':'Otros gastos');t.type=t.amt>0?'ingreso':'gasto'});
+ TX.forEach(t=>{if(isSav(t.acc)&&t.amt>0&&INTR.test(t.desc+' '+t.merch)){t.type='rendimiento';t.cat='Rendimientos'}});
+ // Conciliación de transferencias internas: importe opuesto, cuentas propias distintas, ≤3 días
+ TX.filter(t=>t.amt<0).forEach(o=>{if(o.pair)return;const m=TX.find(i=>!i.pair&&i.type!=='rendimiento'&&Math.abs(i.amt+o.amt)<.005&&i.acc!==o.acc&&Math.abs(new Date(i.date)-new Date(o.date))<=5*864e5);if(m){o.pair=m.id;m.pair=o.id}});
+ TX.forEach(t=>{if(t.pair||manualInt.includes(t.id)||(!isSav(t.acc)&&TRX.test(t.desc+' '+t.merch))){t.type='interna';t.cat='Transferencia interna'}})}
+const real=()=>TX.filter(t=>t.type!=='interna');
+const INTR=/inter[eé]s|interest|zinsen|remuneraci/i,TRX=/trade republic|myinvestor/i,daily=()=>TX.filter(t=>t.type!=='interna'&&t.type!=='rendimiento'&&!isSav(t.acc)),
+ endOf=m=>{const[y,mm]=m.split('-');return m+'-'+String(new Date(y,mm,0).getDate()).padStart(2,'0')};
+function bal(id,upto){const a=AM[id];return a.start+TX.filter(t=>t.acc===id&&(!upto||t.date<=upto)).reduce((s,t)=>s+t.amt,0)}
+const months=()=>[...new Set(TX.map(t=>ym(t.date)))].sort();
+function sums(m){const r=daily().filter(t=>ym(t.date)===m);const inc=r.filter(t=>t.amt>0).reduce((s,t)=>s+t.amt,0),exp=-r.filter(t=>t.amt<0).reduce((s,t)=>s+t.amt,0);return{inc,exp,r}}
+let charts=[];const ch=(el,cfg)=>{const c=getComputedStyle(document.documentElement);Chart.defaults.color=c.getPropertyValue('--mut');Chart.defaults.borderColor=c.getPropertyValue('--ln');Chart.defaults.font.family='Manrope';charts.push(new Chart(el,cfg))};
+const pal=['#0F6E66','#3B82C4','#C98A1B','#B4471B','#7B5EA7','#4C9A5B','#C2517A','#5E6B78','#2AA198','#8A6D3B'];
+let month=null;
+function recurring(){const g={};daily().forEach(t=>{(g[t.merch]??=[]).push(t)});return Object.entries(g).map(([m,l])=>{const ms=new Set(l.map(t=>ym(t.date))),am=l.map(t=>Math.abs(t.amt));if(ms.size<3||Math.max(...am)/Math.min(...am)>1.2||l[0].amt>0&&m!=='Acme SL')return null;
+ const last=l[0],prev=l[1],nx=new Date(last.date);nx.setMonth(nx.getMonth()+1);return{m,amt:last.amt,cat:last.cat,next:nx.toLocaleDateString('es-ES'),year:last.amt*12,up:Math.abs(last.amt)>Math.abs(prev.amt)*1.05}}).filter(Boolean)}
+// ---- MyInvestor: entrada manual + cotizaciones reales del servidor ----
+let MI=window.MI||null,miMsg='',miRange='todo',miSel='',miEdit=null,miSc='Moderado',miH=10,miCustom=6;
+const TODAY=new Date().toISOString().slice(0,10),BUY=['compra','aportacion'],
+ CASHF={ingreso:1,dividendo:1,venta:1,retirada:-1,comision:-1,aportacion:-1,compra:-1,ajuste_efectivo:1},
+ MITYPES=['aportacion','compra','venta','ingreso','retirada','traspaso','comision','dividendo','ajuste_efectivo','ajuste_participaciones'],
+ esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
+ fu=n=>n==null?'—':(+n).toLocaleString('es-ES',{maximumFractionDigits:4});
+const miOps=()=>MI.ops.filter(o=>o.status!=='anulada');
+const fxOn=d=>{let v=null;for(const r of MI.fx){if(r.date>d)break;v=r.usd}return v};
+const pxOn=(i,d)=>{let v=null;for(const r of MI.prices){if(r.date>d)break;if(r.isin===i)v=r}return v};
+function miCalc(d=TODAY,hist=false){const sh=JSON.parse(MI.meta.shown),snap=MI.meta.snap,os=miOps().filter(o=>o.date<=d);
+ const P=MI.products.map(p=>{const po=os.filter(o=>o.isin===p.isin),k=o=>BUY.includes(o.type)?1:o.type==='venta'?-1:0;
+  const units=po.reduce((s,o)=>s+(o.type==='ajuste_participaciones'?1:k(o))*(o.units||0),0),
+   cost=po.reduce((s,o)=>s+k(o)*(o.amount_eur||0),0),costC=po.reduce((s,o)=>s+k(o)*(o.amount_ccy||0),0);
+  const px=pxOn(p.isin,d),fx=p.ccy==='USD'?fxOn(d):1;let value=null,src='';
+  if(px&&fx){value=units*px.price/fx;src=`${px.source} · ${px.date}`}
+  else if(!hist){value=sh['valor_'+p.isin]??0;src=`Valor mostrado por MyInvestor el ${snap} (aún sin cotización)`}
+  const fxEff=p.ccy==='USD'&&px&&fx&&costC?(value-cost)-cost*(units*px.price/costC-1):null;
+  return{...p,units,cost,value,src,gain:value==null?null:value-cost,pct:cost&&value!=null?(value/cost-1)*100:null,fxEff}});
+ const cash=sh.efectivo+os.filter(o=>o.date>snap).reduce((s,o)=>s+(CASHF[o.type]||0)*(o.amount_eur||0),0),
+  inv=P.reduce((s,p)=>s+(p.value||0),0),cost=P.reduce((s,p)=>s+p.cost,0);
+ return{P,cash,inv,cost,total:cash+inv,sh,snap}}
+function miSeries(isin){const first=miOps().map(o=>o.date).sort()[0]||TODAY,ds=[...new Set(MI.prices.map(r=>r.date))].filter(d=>d>=first);
+ return ds.map(d=>{const P=miCalc(d,true).P.filter(p=>!isin||p.isin===isin);if(P.some(p=>p.units&&p.value==null))return null;
+  return{d,v:P.reduce((s,p)=>s+(p.value||0),0),c:P.reduce((s,p)=>s+p.cost,0)}}).filter(Boolean)}
+const twr=s=>s.length<2?null:s.slice(1).reduce((p,x,i)=>s[i].v?p*(x.v-(x.c-s[i].c))/s[i].v:p,1)-1;
+function xirr(fl){let r=.1;const t0=new Date(fl[0][0]);for(let k=0;k<100;k++){let f=0,df=0;
+ for(const[d,a]of fl){const t=(new Date(d)-t0)/315576e5;f+=a*(1+r)**-t;df+=-t*a*(1+r)**(-t-1)}
+ const n=r-f/df;if(!isFinite(n)||n<=-1)return null;if(Math.abs(n-r)<1e-9)return n;r=n}return null}
+function nextRun(p){const t=new Date(),s=p.start.split('-').map(Number);let y=s[0],m=s[1]-1;
+ if(y*12+m<t.getFullYear()*12+t.getMonth()){y=t.getFullYear();m=t.getMonth()}
+ for(;;){let d=new Date(y,m,Math.min(p.day,28));while(d.getDay()%6===0||(d.getMonth()===0&&d.getDate()===1)||(d.getMonth()===11&&d.getDate()>24&&d.getDate()<27))d.setDate(d.getDate()+1);
+  const iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;if(iso>TODAY)return iso;m++;if(m>11){m=0;y++}}}
+async function miPost(a,f){if(window.READONLY){miMsg='Esta es la copia de solo lectura del móvil: haz los cambios desde el Mac.';return go(cur)}try{const r=await fetch('/api/mi/'+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(f||{})}),j=await r.json();
+ MI=j.state;miMsg=j.ok?((j.log||[]).join(' · ')||'Guardado.'):'Error: '+j.error}catch(e){miMsg='No se pudo hablar con el servidor: '+e.message}miEdit=null;go(cur)}
+const val=id=>document.getElementById(id).value;
+let miCancel=null;function confirmCancel(i){if(miCancel===i){miCancel=null;miPost('plan',{isin:i,cancel:1})}else{miCancel=i;miMsg='Pulsa «Cancelar» otra vez en la misma aportación para eliminarla definitivamente.';go(cur)}}
+const V={
+panel(){const ms=months();if(!ms.length){v.innerHTML='<h1>Aún no hay movimientos</h1><p>Conecta un banco y sincroniza en <a href="/">Conexiones</a>.</p>';return}month??=ms.at(-1);const {inc,exp,r}=sums(month),mt=MI?miCalc().total:0,tot=A.reduce((s,a)=>s+bal(a.id),0)+mt,sa=A.filter(a=>isSav(a.id)).reduce((s,a)=>s+bal(a.id),0),sav=inc?(inc-exp)/inc*100:0;
+ const byC={};r.filter(t=>t.amt<0).forEach(t=>byC[t.cat]=(byC[t.cat]||0)-t.amt);const cats=Object.entries(byC).sort((a,b)=>b[1]-a[1]);
+ v.innerHTML=`<p class="mut">Patrimonio total en ${A.length+(MI?1:0)} entidades · sincronizado ${SYNC}</p><div class="hero">${eur(tot)}</div>
+ <div class="kp"><div><span class="mut">Día a día</span><strong>${eur(tot-sa-mt)}</strong></div><div><span class="mut">Ahorro</span><strong>${eur(sa)}</strong></div>${MI?`<div><span class="mut">MyInvestor (efectivo + inversiones)</span><strong>${eur(mt)}</strong></div>`:''}</div>
+ <h2>Día a día · ingresos y gastos reales (sin traspasos entre tus cuentas)</h2>
+ <div class="fl"><select id="ms">${ms.map(m=>`<option ${m===month?'selected':''}>${m}</option>`).join('')}</select></div>
+ <div class="kp"><div><span class="mut">Ingresos</span><strong class="pos">${eur(inc)}</strong></div><div><span class="mut">Gastos</span><strong class="neg">${eur(exp)}</strong></div><div><span class="mut">Balance</span><strong>${eur(inc-exp)}</strong></div><div><span class="mut">Tasa de ahorro</span><strong>${sav.toFixed(1)} %</strong></div></div>
+ <div class="g2"><div class="box"><h2>Evolución del patrimonio</h2><canvas id="c1"></canvas></div><div class="box"><h2>Ingresos frente a gastos</h2><canvas id="c2"></canvas></div>
+ <div class="box"><h2>Gasto por categoría</h2><canvas id="c3"></canvas></div><div class="box"><h2>Peso sobre ingresos</h2><table>${cats.map(([c,v])=>`<tr><td>${c}</td><td class="r">${eur(v)}</td><td class="r mut">${inc?(v/inc*100).toFixed(1):0} %</td></tr>`).join('')}</table></div></div>`;
+ ms_.onchange=0;document.getElementById('ms').onchange=e=>{month=e.target.value;go('panel')};
+ const ends=ms.map(endOf),sum=(f,e)=>A.filter(f).reduce((s,a)=>s+bal(a.id,e),0);
+ ch(c1,{type:'line',data:{labels:ms,datasets:[{label:'Día a día',data:ends.map(e=>sum(a=>!isSav(a.id),e)),borderColor:pal[1],tension:.3},{label:'Ahorro',data:ends.map(e=>sum(a=>isSav(a.id),e)),borderColor:pal[0],tension:.3}]}});
+ ch(c2,{type:'bar',data:{labels:ms,datasets:[{label:'Ingresos',data:ms.map(m=>sums(m).inc),backgroundColor:pal[0]},{label:'Gastos',data:ms.map(m=>sums(m).exp),backgroundColor:pal[3]}]}});
+ ch(c3,{type:'doughnut',data:{labels:cats.map(c=>c[0]),datasets:[{data:cats.map(c=>c[1]),backgroundColor:pal,borderWidth:0}]},options:{plugins:{legend:{position:'right'}}}})},
+cuentas(){v.innerHTML=`<h1>Cuentas</h1><p class="mut">${window.READONLY?'Datos reales · copia de solo lectura.':window.REAL?'Datos reales en modo solo lectura. Gestiona tus bancos en <a href="/">Conexiones</a>.':'Conexiones de demostración. Para datos reales hace falta el backend con un proveedor AIS.'}</p><div class="g2">${A.map(a=>`<div class="box"><div class="mut">${a.bank} · ${a.alias}</div><div style="font-size:26px;font-weight:800">${eur(bal(a.id))}</div><div class="mut">${a.iban}</div><p><select data-k="${a.id}"><option value="diario">Día a día</option><option value="ahorro" ${isSav(a.id)?'selected':''}>Ahorro</option></select></p><p><span class="tag">${a.status||'Demo · sin consentimiento real'}</span></p>${a.available!=null?`<div class="mut">Disponible: ${eur(a.available)}</div>`:''}<div class="mut">Última sincronización: ${(a.sync||SYNC).replace('T',' ')}</div><button class="b" onclick="flt.acc='${a.id}';go('movimientos')">Ver movimientos</button></div>`).join('')}</div>`;
+ v.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{kinds[s.dataset.k]=s.value;sv('cf_kind',kinds);process();go('cuentas')})},
+movimientos(){const all=[...CATG,...CATI,'Transferencia interna'],q=(flt.q||'').toLowerCase();
+ const L=TX.filter(t=>(!q||(t.desc+t.merch+t.amt+t.date+AM[t.acc].bank).toLowerCase().includes(q))&&(!flt.acc||t.acc===flt.acc)&&(!flt.cat||t.cat===flt.cat)&&(!flt.type||t.type===flt.type));
+ v.innerHTML=`<h1>Movimientos</h1><div class="fl"><input id="q" placeholder="Buscar concepto, comercio, importe…" value="${flt.q||''}">
+ <select id="fa"><option value="">Todas las cuentas</option>${A.map(a=>`<option value="${a.id}" ${flt.acc===a.id?'selected':''}>${a.bank}</option>`).join('')}</select>
+ <select id="fc"><option value="">Todas las categorías</option>${all.map(c=>`<option ${flt.cat===c?'selected':''}>${c}</option>`).join('')}</select>
+ <select id="ft"><option value="">Todos los tipos</option>${['ingreso','gasto','interna','rendimiento'].map(c=>`<option ${flt.type===c?'selected':''}>${c}</option>`).join('')}</select></div>
+ <p class="mut">${L.length} movimientos. Al cambiar una categoría se crea una regla para ese comercio.</p>
+ <div class="box tw"><table><tr><th>Fecha</th><th>Concepto</th><th>Comercio</th><th>Banco</th><th>Categoría</th><th class="r">Importe</th><th></th></tr>
+ ${L.slice(0,300).map(t=>`<tr><td>${t.date}</td><td>${t.desc}</td><td>${t.merch}</td><td>${AM[t.acc].bank}</td><td>${t.type==='interna'?'<span class="tag">Transferencia interna</span>':`<select data-m="${t.merch}">${(t.amt>0?CATI:CATG).map(c=>`<option ${c===t.cat?'selected':''}>${c}</option>`).join('')}</select>`}</td><td class="r ${t.amt>0?'pos':'neg'}">${eur(t.amt)}</td><td>${t.pair?'':`<button class="b" data-i="${t.id}" title="Marcar o desmarcar como transferencia interna">⇄</button>`}</td></tr>`).join('')}</table></div>`;
+ q.oninput=e=>{flt.q=e.target.value;clearTimeout(window._t);window._t=setTimeout(()=>{go('movimientos');const i=document.getElementById('q');i.focus();i.setSelectionRange(99,99)},300)};
+ fa.onchange=e=>{flt.acc=e.target.value;go('movimientos')};fc.onchange=e=>{flt.cat=e.target.value;go('movimientos')};ft.onchange=e=>{flt.type=e.target.value;go('movimientos')};
+ v.querySelectorAll('select[data-m]').forEach(s=>s.onchange=()=>{learned[s.dataset.m.toLowerCase()]=s.value;sv('cf_rules',learned);process();go('movimientos')});
+ v.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const i=b.dataset.i;manualInt=manualInt.includes(i)?manualInt.filter(x=>x!==i):[...manualInt,i];sv('cf_int',manualInt);process();go('movimientos')})},
+ahorro(){const S=A.filter(a=>isSav(a.id)),ids=S.map(a=>a.id),ms=months();
+ if(!S.length){v.innerHTML='<h1>Ahorro</h1><p class="mut">No hay cuentas marcadas como ahorro. Puedes marcarlas en Cuentas.</p>';return}
+ const T=TX.filter(t=>ids.includes(t.acc)),int=m=>T.filter(t=>t.type==='rendimiento'&&(!m||ym(t.date)===m)).reduce((s,t)=>s+t.amt,0),
+ net=T.filter(t=>t.type==='interna').reduce((s,t)=>s+t.amt,0),tot=S.reduce((s,a)=>s+bal(a.id),0);
+ v.innerHTML=`<h1>Ahorro</h1><p class="mut">${S.map(a=>a.bank).join(', ')} · sincronizado ${SYNC}</p><div class="hero">${eur(tot)}</div>
+ <div class="kp"><div><span class="mut">Intereses este mes</span><strong class="pos">${eur(int(ms.at(-1)))}</strong></div><div><span class="mut">Intereses del periodo</span><strong class="pos">${eur(int())}</strong></div><div><span class="mut">Aportaciones netas</span><strong>${eur(net)}</strong></div></div>
+ <div class="g2"><div class="box"><h2>Intereses por mes</h2><canvas id="c4"></canvas></div><div class="box"><h2>Evolución del ahorro</h2><canvas id="c5"></canvas></div></div>
+ <div class="box tw"><table><tr><th>Fecha</th><th>Concepto</th><th>Tipo</th><th class="r">Importe</th></tr>${T.slice(0,150).map(t=>`<tr><td>${t.date}</td><td>${t.desc}</td><td>${{rendimiento:'Intereses',interna:'Traspaso entre mis cuentas'}[t.type]||t.cat}</td><td class="r ${t.amt>0?'pos':'neg'}">${eur(t.amt)}</td></tr>`).join('')}</table></div>`;
+ ch(c4,{type:'bar',data:{labels:ms,datasets:[{data:ms.map(m=>int(m)),backgroundColor:pal[0]}]},options:{plugins:{legend:{display:false}}}});
+ ch(c5,{type:'line',data:{labels:ms,datasets:[{data:ms.map(endOf).map(e=>S.reduce((s,a)=>s+bal(a.id,e),0)),borderColor:pal[0],tension:.3}]},options:{plugins:{legend:{display:false}}}})},
+myinvestor(){if(!MI){v.innerHTML='<h1>MyInvestor</h1><p class="mut">Este módulo necesita el servidor local: abre la app desde http://localhost:8000/app.</p>';return}
+ const C=miCalc(),sh=C.sh,gain=C.inv-C.cost,all=miSeries(null),ser=miSel?miSeries(miSel):all,lim={'1m':31,'3m':92,'6m':183,'1a':366}[miRange],
+  S=lim?ser.filter(x=>(new Date(TODAY)-new Date(x.d))/864e5<=lim):ser,tw=twr(all),
+  fl=miOps().filter(o=>o.isin&&(BUY.includes(o.type)||o.type==='venta')&&o.amount_eur).map(o=>[o.date,(o.type==='venta'?1:-1)*o.amount_eur]).sort((a,b)=>a[0].localeCompare(b[0]));
+ if(C.inv)fl.push([TODAY,C.inv]);const xr=fl.length>1?xirr(fl):null,fxl=fxOn(TODAY),nm=i=>(MI.products.find(p=>p.isin===i)||{}).name||'';
+ const monthly=MI.plans.filter(p=>p.active).reduce((s,p)=>s+(p.ccy==='USD'?(fxl?p.amount/fxl:0):p.amount),0),
+  SC={Pesimista:2,Moderado:5,Optimista:8,Personalizado:+miCustom},proj=r=>{const i=(1+r/100)**(1/12)-1,n=12*miH,g=(1+i)**n;return C.inv*g+monthly*(i?(g-1)/i:n)};
+ const goldOps=miOps().filter(o=>o.isin==='IE00B4ND3602'&&o.date==='2026-11-29'),est=miOps().filter(o=>o.status==='estimada').length,
+  fundOps=miOps().filter(o=>o.isin&&o.isin!=='IE00B4ND3602'&&BUY.includes(o.type)&&o.date<=C.snap).reduce((s,o)=>s+(o.amount_eur||0),0),gold=C.P.find(p=>p.isin==='IE00B4ND3602');
+ const pend=[!MI.meta.last_update&&'Pulsa «Actualizar cotizaciones» para traer precios reales; mientras tanto se muestran los valores de MyInvestor del '+C.snap+'.',
+  goldOps.length&&'La compra del ETC del 29/11/2026 cae en domingo y Xetra no abre: confirma la fecha real en MyInvestor y corrígela.',
+  `MyInvestor muestra ${eur(sh.fondos_invertido)} invertidos en fondos y las órdenes registradas suman ${eur(fundOps)}. Se conservan ambos datos.`,
+  gold&&`ETC de oro: MyInvestor mostraba ${eur(sh.oro_ganancia)} (${sh.oro_rent_pct} %); con tus precios de compra resulta ${eur(gold.gain)} (${gold.pct?.toFixed(2)} %). Puede deberse a comisiones o a otra valoración.`,
+  'El importe en USD de la compra del S&P 500 del 30/11 se estima con el tipo del BCE de ese día; si tienes el dato exacto, corrígelo.',
+  est&&`${est} aportación(es) generadas como estimadas: confirma fecha y participaciones con el extracto de MyInvestor.`].filter(Boolean);
+ const conc=p=>{const px=pxOn(p.isin,C.snap),fx=p.ccy==='USD'?fxOn(C.snap):1,shown=sh['valor_'+p.isin];if(!px||!fx||!shown||!p.units)return'';
+  const imp=shown/(px.price/fx),d=imp-p.units;return Math.abs(d)/p.units<.005?'':`<p class="mut">Conciliación: según el valor de MyInvestor del ${C.snap} tendrías ${fu(imp)}, frente a ${fu(p.units)} registradas.
+  <button class="b" onclick="miPost('op_save',{date:'${C.snap}',type:'ajuste_participaciones',isin:'${p.isin}',units:${d.toFixed(4)},ccy:'${p.ccy}',note:'Conciliación con el valor mostrado por MyInvestor'})">Aplicar ajuste</button></p>`};
+ const o=miEdit||{date:TODAY,type:'ingreso',ccy:'EUR'};
+ v.innerHTML=`<h1>MyInvestor</h1><p class="mut">Entrada manual: no hay conexión bancaria con MyInvestor. Cotizaciones actualizadas: ${esc(MI.meta.last_update||'nunca')}.</p>
+ ${miMsg?`<div class="demo">${esc(miMsg)}</div>`:''}<div class="hero">${eur(C.total)}</div>
+ <div class="kp"><div><span class="mut">Dinero disponible</span><strong>${eur(C.cash)}</strong></div><div><span class="mut">Capital invertido</span><strong>${eur(C.cost)}</strong></div>
+ <div><span class="mut">Valor de mercado</span><strong>${eur(C.inv)}</strong></div><div><span class="mut">Ganancia / pérdida</span><strong class="${gain>=0?'pos':'neg'}">${eur(gain)}</strong></div>
+ <div><span class="mut">Rentabilidad total</span><strong>${C.cost?(gain/C.cost*100).toFixed(2):'0'} %</strong></div>
+ <div><span class="mut">TWR · XIRR anual</span><strong>${tw==null?'—':(tw*100).toFixed(2)+' %'} · ${xr==null?'—':(xr*100).toFixed(1)+' %'}</strong></div></div>
+ <p class="mut">TWR mide la evolución de los productos sin el efecto de tus aportaciones; XIRR tiene en cuenta cuándo aportaste y está anualizada, así que con menos de un año de historia es poco representativa.</p>
+ <div class="fl"><button class="b" onclick="miMsg='Actualizando…';go(cur);miPost('update')">Actualizar cotizaciones</button></div>
+ ${pend.length?`<div class="box"><h2>Pendiente de revisar</h2>${pend.map(x=>`<p class="mut">• ${x}</p>`).join('')}</div>`:''}
+ <div class="g2">${C.P.map(p=>`<div class="box"><b>${esc(p.name)}</b><div class="mut">${p.isin} · ${p.ccy}${p.src_name?' · la fuente lo identifica como «'+esc(p.src_name)+'»':''}</div>
+  <div style="font-size:24px;font-weight:800">${p.value==null?'—':eur(p.value)}</div><div class="mut">${fu(p.units)} ${p.kind==='etc'?'títulos':'participaciones'} · aportado ${eur(p.cost)}${p.units?' · coste medio '+eur(p.cost/p.units):''}</div>
+  <div class="${(p.gain||0)>=0?'pos':'neg'}">${p.gain==null?'—':eur(p.gain)} (${p.pct==null?'—':p.pct.toFixed(2)+' %'})</div>
+  ${p.fxEff!=null?`<div class="mut">De esa variación, efecto del tipo de cambio: ${eur(p.fxEff)}</div>`:''}<div class="mut">${esc(p.src)}</div>${conc(p)}</div>`).join('')}</div>
+ <div class="g2"><div class="box"><h2>Evolución real</h2><div class="fl">${['1m','3m','6m','1a','todo'].map(r=>`<button class="b" ${r===miRange?'style="border-color:var(--ac)"':''} onclick="miRange='${r}';go(cur)">${r}</button>`).join('')}
+  <select onchange="miSel=this.value;go(cur)"><option value="">Cartera completa</option>${MI.products.map(p=>`<option value="${p.isin}" ${p.isin===miSel?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+  ${S.length?'<canvas id="c6"></canvas>':'<p class="mut">Aún no hay cotizaciones guardadas para dibujar la evolución.</p>'}</div>
+  <div class="box"><h2>Distribución</h2><canvas id="c7"></canvas></div></div>
+ <div class="box" style="border-style:dashed"><h2>Simulación hipotética</h2><p class="mut">No es una predicción ni una rentabilidad garantizada. Supone que mantienes ${eur(monthly)} al mes${fxl?'':' (sin la aportación en USD hasta tener tipo de cambio)'} y una rentabilidad anual constante.</p>
+  <div class="fl"><select onchange="miH=+this.value;go(cur)">${[1,5,10,20].map(h=>`<option value="${h}" ${h===miH?'selected':''}>${h} año${h>1?'s':''}</option>`).join('')}</select>
+  <label class="mut">Personalizado <input type="number" step="0.5" value="${miCustom}" style="width:80px" onchange="miCustom=this.value;go(cur)"> %</label></div>
+  <table>${Object.entries(SC).map(([k,r])=>`<tr><td>${k} (${r} % anual)</td><td class="r">${eur(proj(r))}</td></tr>`).join('')}<tr><td class="mut">Total aportado en ese plazo</td><td class="r mut">${eur(C.cost+monthly*12*miH)}</td></tr></table></div>
+ <div class="box tw"><h2>Aportaciones periódicas</h2><table><tr><th>Producto</th><th>Importe</th><th>Próxima fecha estimada</th><th>Estado</th><th></th></tr>
+  ${MI.plans.map(p=>`<tr><td>${esc(nm(p.isin))}</td><td><input id="pa_${p.isin}" value="${p.amount}" style="width:70px"> ${p.ccy}</td><td>${p.active?nextRun(p):'—'}</td><td>${p.active?'Activa':'En pausa'}</td>
+  <td><button class="b" onclick="miPost('plan',{isin:'${p.isin}',amount:val('pa_${p.isin}'),active:${p.active}})">Guardar</button> <button class="b" onclick="miPost('plan',{isin:'${p.isin}',amount:val('pa_${p.isin}'),active:${p.active?0:1}})">${p.active?'Pausar':'Reanudar'}</button> <button class="b" onclick="confirmCancel('${p.isin}')">Cancelar</button></td></tr>`).join('')}</table>
+  <p class="mut">MyInvestor puede ejecutarlas entre un día hábil antes y tres después; se generan como «estimadas», una por mes y producto, hasta que las confirmes.</p></div>
+ <div class="box"><h2>${miEdit?'Editar operación':'Añadir operación'}</h2><div class="fl">
+  <input id="f_date" type="date" value="${o.date}"><select id="f_type">${MITYPES.map(t=>`<option ${t===o.type?'selected':''}>${t}</option>`).join('')}</select>
+  <select id="f_isin"><option value="">(efectivo, sin producto)</option>${MI.products.map(p=>`<option value="${p.isin}" ${p.isin===o.isin?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+  <input id="f_eur" placeholder="Importe €" value="${o.amount_eur??''}" style="width:100px"><input id="f_ccy_amt" placeholder="Importe divisa" value="${o.amount_ccy??''}" style="width:110px">
+  <select id="f_ccy">${['EUR','USD'].map(c=>`<option ${c===o.ccy?'selected':''}>${c}</option>`).join('')}</select><input id="f_units" placeholder="Participaciones" value="${o.units??''}" style="width:120px">
+  <input id="f_note" placeholder="Nota" value="${esc(o.note)}"><button class="b" onclick="miPost('op_save',{id:${o.id||'null'},date:val('f_date'),type:val('f_type'),isin:val('f_isin'),amount_eur:val('f_eur'),amount_ccy:val('f_ccy_amt'),ccy:val('f_ccy'),units:val('f_units'),note:val('f_note')})">Guardar</button>
+  ${miEdit?'<button class="b" onclick="miEdit=null;go(cur)">Cancelar</button>':''}</div>
+  <p class="mut">Para corregir el efectivo usa «ajuste_efectivo» con la diferencia (positiva o negativa). Para corregir participaciones, «ajuste_participaciones».</p></div>
+ <div class="box tw"><h2>Historial</h2><table><tr><th>Fecha</th><th>Tipo</th><th>Producto</th><th class="r">€</th><th class="r">Divisa</th><th class="r">Part.</th><th>Estado</th><th></th></tr>
+  ${MI.ops.map(x=>`<tr style="${x.status==='anulada'?'opacity:.45;text-decoration:line-through':''}"><td>${x.date}</td><td>${x.type}</td><td>${esc(nm(x.isin)||'Efectivo')}</td><td class="r">${x.amount_eur==null?'—':eur(x.amount_eur)}</td>
+  <td class="r">${x.amount_ccy==null?'—':fu(x.amount_ccy)+' '+x.ccy}</td><td class="r">${fu(x.units)}</td><td><span class="tag" title="${esc(x.note)}">${x.status} · ${x.origin}</span></td>
+  <td>${x.status==='anulada'?'':`<button class="b" onclick="miEdit=MI.ops.find(o=>o.id===${x.id});go(cur);scrollTo(0,0)">Editar</button> <button class="b" onclick="miPost('op_delete',{id:${x.id}})">Anular</button>`}</td></tr>`).join('')}</table>
+  <p class="mut">Ninguna operación es un movimiento bancario verificado: «inicial» y «manual» los has introducido tú y «plan» los genera la app.</p></div>
+ <div class="g2"><div class="box"><h2>Precio manual</h2><div class="fl"><select id="p_isin">${MI.products.map(p=>`<option value="${p.isin}">${esc(p.name)} (${p.ccy})</option>`).join('')}</select>
+  <input id="p_date" type="date" value="${TODAY}"><input id="p_price" placeholder="Precio en su divisa" style="width:150px">
+  <button class="b" onclick="miPost('price',{isin:val('p_isin'),date:val('p_date'),price:val('p_price'),ccy:MI.products.find(p=>p.isin===val('p_isin')).ccy})">Guardar</button></div>
+  <p class="mut">Un precio manual no se sobrescribe al actualizar cotizaciones.</p></div>
+  <div class="box"><h2>Fuente de cada producto</h2>${MI.products.map(p=>`<div class="fl"><span class="mut" style="min-width:110px">${p.isin}</span><input id="s_${p.isin}" value="${esc(p.symbol||'')}" placeholder="Símbolo automático"><button class="b" onclick="miPost('symbol',{isin:'${p.isin}',symbol:val('s_${p.isin}')})">Cambiar</button></div>`).join('')}</div></div>
+ <details class="box"><summary>Historial de modificaciones</summary>${MI.audit.map(a=>`<p class="mut">${a.ts} · ${esc(a.action)} · ${esc(a.detail).slice(0,220)}</p>`).join('')}</details>`;
+ if(S.length)ch(c6,{type:'line',data:{labels:S.map(x=>x.d),datasets:[{label:'Valor de mercado',data:S.map(x=>x.v),borderColor:pal[0],tension:.2},{label:'Capital aportado',data:S.map(x=>x.c),borderColor:pal[7],borderDash:[4,4],stepped:true}]}});
+ const dist=[...C.P.map(p=>[p.name.split(' Index')[0].split(' (')[0],p.value||0]),['Efectivo',C.cash]];
+ ch(c7,{type:'doughnut',data:{labels:dist.map(d=>d[0]),datasets:[{data:dist.map(d=>d[1]),backgroundColor:pal,borderWidth:0}]},options:{plugins:{legend:{position:'right'}}}})},
+
+recurrentes(){const R=recurring(),out=R.filter(r=>r.amt<0);
+ v.innerHTML=`<h1>Pagos recurrentes</h1><p class="mut">Detectados por comercio que se repite al menos 3 meses con importe estable.</p>
+ ${out.filter(r=>r.up).map(r=>`<div class="demo">${r.m} ha subido su último cargo a ${eur(-r.amt)}.</div>`).join('')}
+ <div class="box tw"><table><tr><th>Comercio</th><th>Categoría</th><th>Periodicidad</th><th>Próximo cargo</th><th class="r">Importe</th><th class="r">Anual</th></tr>${out.map(r=>`<tr><td>${r.m}</td><td>${r.cat}</td><td>Mensual</td><td>${r.next}</td><td class="r neg">${eur(r.amt)}</td><td class="r">${eur(r.year)}</td></tr>`).join('')}
+ <tr><th colspan="5">Gasto fijo anual estimado</th><th class="r">${eur(out.reduce((s,r)=>s+r.year,0))}</th></tr></table></div>`},
+presupuestos(){const m=months().at(-1),{r}=sums(m),goal=ld('cf_goal',{name:'Fondo de emergencia',target:6000});
+ const spent=c=>-r.filter(t=>t.cat===c&&t.amt<0).reduce((s,t)=>s+t.amt,0),saved=A.reduce((s,a)=>s+bal(a.id),0)-A.reduce((s,a)=>s+a.start,0);
+ v.innerHTML=`<h1>Presupuestos de ${m}</h1><div class="g2">${CATG.filter(c=>budgets[c]).map(c=>{const s=spent(c),p=s/budgets[c]*100;return`<div class="box"><b>${c}</b><div class="bar"><i class="${p>100?'over':''}" style="width:${Math.min(p,100)}%"></i></div><div class="mut">${eur(s)} de ${eur(budgets[c])} · quedan ${eur(Math.max(budgets[c]-s,0))}</div></div>`}).join('')}</div>
+ <div class="box"><h2>Ajustar presupuesto</h2><div class="fl"><select id="bc">${CATG.map(c=>`<option>${c}</option>`).join('')}</select><input id="bv" type="number" min="0" placeholder="Importe €"><button class="b" id="bs">Guardar presupuesto</button></div></div>
+ <div class="box"><h2>Objetivo: ${goal.name}</h2><div class="bar"><i style="width:${Math.max(0,Math.min(saved/goal.target*100,100))}%"></i></div><div class="mut">Ahorrado en el periodo: ${eur(saved)} de ${eur(goal.target)}</div>
+ <div class="fl" style="margin-top:10px"><input id="gn" value="${goal.name}"><input id="gt" type="number" value="${goal.target}"><button class="b" id="gs">Guardar objetivo</button></div></div>`;
+ bs.onclick=()=>{const n=+bv.value;if(n>0)budgets[bc.value]=n;else delete budgets[bc.value];sv('cf_bud',budgets);go('presupuestos')};
+ gs.onclick=()=>{sv('cf_goal',{name:gn.value,target:+gt.value||1});go('presupuestos')}}};
+const N={panel:'Panel',ahorro:'Ahorro',myinvestor:'MyInvestor',cuentas:'Cuentas',movimientos:'Movimientos',recurrentes:'Recurrentes',presupuestos:'Presupuestos'};let flt={},cur;var ms_={};
+function go(k){cur=k;charts.forEach(c=>c.destroy());charts=[];nav.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===k));V[k]();if(location.hash!=='#'+k)history.replaceState(null,'','#'+k)}
+nav.insertAdjacentHTML('beforeend',Object.entries(N).map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('')+'<span class="sp"></span><button id="th">Cambiar tema</button>');
+nav.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(b.dataset.k!=='movimientos')flt={};go(b.dataset.k)});
+th.onclick=()=>{const d=document.documentElement,dk=d.dataset.theme?d.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;d.dataset.theme=dk?'light':'dark';sv('cf_theme',d.dataset.theme);go(cur)};
+if(window.REAL&&!window.READONLY)nav.insertAdjacentHTML('beforeend','<button onclick="location.href=\'/\'">Conexiones</button>');
+const st=ld('cf_theme',null);if(st)document.documentElement.dataset.theme=st;
+process();const h=location.hash.slice(1);go(N[h]?h:'panel');addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(N[k]&&k!==cur)go(k)});
+</script></body></html>
