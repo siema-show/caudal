@@ -93,6 +93,7 @@ const CATG=['Vivienda y alquiler','Alimentación y supermercado','Restaurantes y
 CATI=['Nómina','Actividad profesional','Transferencias recibidas','Rendimientos','Otros ingresos'];
 const RULES={mercadona:'Alimentación y supermercado',lidl:'Alimentación y supermercado',repsol:'Transporte y combustible',cabify:'Transporte y combustible',zara:'Ropa y complementos',amazon:'Compras personales',bar:'Restaurantes y ocio',glovo:'Restaurantes y ocio',farmacia:'Salud','basic fit':'Gimnasio y deporte',netflix:'Suscripciones',spotify:'Suscripciones',alquiler:'Vivienda y alquiler',mapfre:'Vivienda y alquiler',nomina:'Nómina',factura:'Actividad profesional'};
 let learned=ld('cf_rules',{}),manualInt=ld('cf_int',[]),budgets=ld('cf_bud',{'Restaurantes y ocio':200,'Alimentación y supermercado':250,'Transporte y combustible':100,'Compras personales':150});
+if(!ld('cf_invseed',0)){budgets['Inversión']??=200;sv('cf_bud',budgets);sv('cf_invseed',1)}
 const A=P.accounts(),AM=Object.fromEntries(A.map(a=>[a.id,a]));let TX=[],kinds=ld('cf_kind',{});
 const kindOf=id=>kinds[id]||(/trade republic/i.test(AM[id].bank)?'ahorro':/santander/i.test(AM[id].bank)?'empresa':'diario'),isSav=id=>kindOf(id)==='ahorro',isBiz=id=>kindOf(id)==='empresa';
 const eur=n=>n.toLocaleString('es-ES',{style:'currency',currency:'EUR'}),ym=d=>d.slice(0,7);
@@ -112,7 +113,7 @@ const months=()=>[...new Set(TX.map(t=>ym(t.date)))].sort();
 function sums(m,src=daily){const r=src().filter(t=>ym(t.date)===m);const inc=r.filter(t=>t.amt>0).reduce((s,t)=>s+t.amt,0),exp=-r.filter(t=>t.amt<0).reduce((s,t)=>s+t.amt,0);return{inc,exp,r}}
 let charts=[];const ch=(el,cfg)=>{const c=getComputedStyle(document.documentElement);Chart.defaults.color=c.getPropertyValue('--mut');Chart.defaults.borderColor=c.getPropertyValue('--ln');Chart.defaults.font.family='Plus Jakarta Sans';charts.push(new Chart(el,cfg))};
 const pal=['#1F6FD1','#0B1F3A','#4FB3E8','#E2A03F','#17885A','#7B5EA7','#C8372D','#5B6880','#2AA198','#9CB8E0'];
-let month=null,bizM=null;
+let month=null,bizM=null,budM=null;
 function recurring(){const g={};daily().forEach(t=>{(g[t.merch]??=[]).push(t)});return Object.entries(g).map(([m,l])=>{const ms=new Set(l.map(t=>ym(t.date))),am=l.map(t=>Math.abs(t.amt));if(ms.size<3||Math.max(...am)/Math.min(...am)>1.2||l[0].amt>0&&m!=='Acme SL')return null;
  const last=l[0],prev=l[1],nx=new Date(last.date);nx.setMonth(nx.getMonth()+1);return{m,amt:last.amt,cat:last.cat,next:nx.toLocaleDateString('es-ES'),year:last.amt*12,up:Math.abs(last.amt)>Math.abs(prev.amt)*1.05}}).filter(Boolean)}
 // ---- MyInvestor: entrada manual + cotizaciones reales del servidor ----
@@ -281,12 +282,13 @@ recurrentes(){const R=recurring(),out=R.filter(r=>r.amt<0);
  ${out.filter(r=>r.up).map(r=>`<div class="demo">${r.m} ha subido su último cargo a ${eur(-r.amt)}.</div>`).join('')}
  <div class="box tw"><table><tr><th>Comercio</th><th>Categoría</th><th>Periodicidad</th><th>Próximo cargo</th><th class="r">Importe</th><th class="r">Anual</th></tr>${out.map(r=>`<tr><td>${r.m}</td><td>${r.cat}</td><td>Mensual</td><td>${r.next}</td><td class="r neg">${eur(r.amt)}</td><td class="r">${eur(r.year)}</td></tr>`).join('')}
  <tr><th colspan="5">Gasto fijo anual estimado</th><th class="r">${eur(out.reduce((s,r)=>s+r.year,0))}</th></tr></table></div>`},
-presupuestos(){const m=months().at(-1),{r}=sums(m),goal=ld('cf_goal',{name:'Fondo de emergencia',target:6000});
- const spent=c=>-r.filter(t=>t.cat===c&&t.amt<0).reduce((s,t)=>s+t.amt,0),saved=A.reduce((s,a)=>s+bal(a.id),0)-A.reduce((s,a)=>s+a.start,0);
- v.innerHTML=`<h1>Presupuestos de ${m}</h1><div class="g2">${CATG.filter(c=>budgets[c]).map(c=>{const s=spent(c),p=s/budgets[c]*100;return`<div class="box"><b>${c}</b><div class="bar"><i class="${p>100?'over':''}" style="width:${Math.min(p,100)}%"></i></div><div class="mut">${eur(s)} de ${eur(budgets[c])} · quedan ${eur(Math.max(budgets[c]-s,0))}</div></div>`}).join('')}</div>
+presupuestos(){const ms=months();budM??=ms.at(-1);const m=budM,{r}=sums(m),invT=-TX.filter(t=>t.inv&&t.amt<0&&ym(t.date)===m).reduce((s,t)=>s+t.amt,0),goal=ld('cf_goal',{name:'Fondo de emergencia',target:6000});
+ const spent=c=>-r.filter(t=>t.cat===c&&t.amt<0).reduce((s,t)=>s+t.amt,0)+(c==='Inversión'?invT:0),saved=A.reduce((s,a)=>s+bal(a.id),0)-A.reduce((s,a)=>s+a.start,0);
+ v.innerHTML=`<h1>Presupuestos de ${m}</h1><div class="fl"><select id="pm">${[...ms].reverse().map(x=>`<option ${x===m?'selected':''}>${x}</option>`).join('')}</select></div><div class="g2">${CATG.filter(c=>budgets[c]).map(c=>{const s=spent(c),p=s/budgets[c]*100;return`<div class="box"><b>${c}</b><div class="bar"><i class="${p>100?'over':''}" style="width:${Math.min(p,100)}%"></i></div><div class="mut">${eur(s)} de ${eur(budgets[c])} · quedan ${eur(Math.max(budgets[c]-s,0))}</div>${c==='Inversión'&&invT?`<div class="mut">Incluye ${eur(invT)} transferidos a MyInvestor</div>`:''}</div>`}).join('')}</div>
  <div class="box"><h2>Ajustar presupuesto</h2><div class="fl"><select id="bc">${CATG.map(c=>`<option>${c}</option>`).join('')}</select><input id="bv" type="number" min="0" placeholder="Importe €"><button class="b" id="bs">Guardar presupuesto</button></div></div>
  <div class="box"><h2>Objetivo: ${goal.name}</h2><div class="bar"><i style="width:${Math.max(0,Math.min(saved/goal.target*100,100))}%"></i></div><div class="mut">Ahorrado en el periodo: ${eur(saved)} de ${eur(goal.target)}</div>
  <div class="fl" style="margin-top:10px"><input id="gn" value="${goal.name}"><input id="gt" type="number" value="${goal.target}"><button class="b" id="gs">Guardar objetivo</button></div></div>`;
+ pm.onchange=e=>{budM=e.target.value;go('presupuestos')};
  bs.onclick=()=>{const n=+bv.value;if(n>0)budgets[bc.value]=n;else delete budgets[bc.value];sv('cf_bud',budgets);go('presupuestos')};
  gs.onclick=()=>{sv('cf_goal',{name:gn.value,target:+gt.value||1});go('presupuestos')}}};
 const N={panel:'Panel',empresa:'Empresa',ahorro:'Ahorro',myinvestor:'MyInvestor',cuentas:'Cuentas',movimientos:'Movimientos',recurrentes:'Recurrentes',presupuestos:'Presupuestos'};let flt={},cur;var ms_={};
